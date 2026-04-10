@@ -3,7 +3,9 @@
 /local.properties
 /.idea
 .DS_Store
+/.xcode-cache
 /build
+/app/build/
 /captures
 .externalNativeBuild
 .cxx
@@ -14,6 +16,5 @@
 bin/
 gen/
 out/
-gradle/
 .gradletasknamecache
 .codex

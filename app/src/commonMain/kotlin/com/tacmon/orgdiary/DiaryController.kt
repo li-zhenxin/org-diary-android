@@ -167,7 +167,7 @@ class DiaryController(
         val trimmed = raw.trim()
         if (trimmed.isBlank()) return null
         return parseInputDate(trimmed)
-            ?: throw IllegalArgumentException("$label格式不正确，请使用 yyyy-MM-dd")
+            ?: throw IllegalArgumentException("${label}格式不正确，请使用 yyyy-MM-dd")
     }
 
     private fun initialStatus(settings: RepoSettings, content: String): String {

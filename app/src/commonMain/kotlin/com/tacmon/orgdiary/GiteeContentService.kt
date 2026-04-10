@@ -10,14 +10,11 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.appendPathSegments
-import io.ktor.http.content.MultiPartFormDataContent
 import io.ktor.http.contentType
-import io.ktor.http.formData
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -47,6 +44,7 @@ class GiteeContentService(private val client: HttpClient) {
         )
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
     suspend fun upsertFile(settings: RepoSettings, content: String, currentSha: String?, message: String) {
         val address = parseRepoAddress(settings.repoUrl)
         val url = buildContentsUrl(address, settings.filePath)
@@ -66,15 +64,14 @@ class GiteeContentService(private val client: HttpClient) {
             }
         } else {
             client.put(url) {
+                contentType(ContentType.Application.Json)
                 setBody(
-                    MultiPartFormDataContent(
-                        formData {
-                            append("access_token", settings.token)
-                            append("content", encodedContent)
-                            append("sha", currentSha)
-                            append("message", message)
-                            settings.branch.takeIf { it.isNotBlank() }?.let { append("branch", it) }
-                        }
+                    UpdateFileRequest(
+                        accessToken = settings.token,
+                        content = encodedContent,
+                        sha = currentSha,
+                        message = message,
+                        branch = settings.branch.takeIf { it.isNotBlank() }
                     )
                 )
             }
@@ -92,8 +89,7 @@ class GiteeContentService(private val client: HttpClient) {
     private suspend fun readErrorMessage(response: io.ktor.client.statement.HttpResponse): String {
         val bodyText = response.bodyAsText()
         val parsedMessage = runCatching {
-            Json { ignoreUnknownKeys = true }
-                .decodeFromString(ApiError.serializer(), bodyText)
+            DiaryJson.decodeFromString(ApiError.serializer(), bodyText)
                 .message
         }.getOrNull()
         return parsedMessage?.takeIf { it.isNotBlank() }
@@ -133,7 +129,7 @@ data class RepoAddress(
     val repo: String
 )
 
-internal fun Json.Companion.diaryJson(): Json = Json {
+private val DiaryJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
 }
@@ -141,7 +137,7 @@ internal fun Json.Companion.diaryJson(): Json = Json {
 internal fun io.ktor.client.HttpClientConfig<*>.configureDiaryHttpClient() {
     expectSuccess = false
     install(ContentNegotiation) {
-        json(Json.diaryJson())
+        json(DiaryJson)
     }
 }
 
@@ -155,6 +151,15 @@ private data class RemoteContentResponse(
 private data class CreateFileRequest(
     @SerialName("access_token") val accessToken: String,
     val content: String,
+    val message: String,
+    val branch: String? = null
+)
+
+@Serializable
+private data class UpdateFileRequest(
+    @SerialName("access_token") val accessToken: String,
+    val content: String,
+    val sha: String,
     val message: String,
     val branch: String? = null
 )

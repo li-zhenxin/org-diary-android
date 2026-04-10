@@ -27,5 +27,5 @@ private fun createIosHttpClient(): HttpClient {
 
 private fun iosDocumentsDirectory(): String {
     val directories = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
-    return directories.firstObject as? String ?: error("无法获取 iOS 文档目录")
+    return directories.firstOrNull() as? String ?: error("无法获取 iOS 文档目录")
 }
