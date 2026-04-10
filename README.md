@@ -39,11 +39,27 @@
 3. 首次运行时，Xcode 会通过 Gradle 调用 `:app:embedAndSignAppleFrameworkForXcode`
 4. 在应用设置页填写 Gitee 仓库地址、分支、Org 文件路径和私人令牌
 
-## 当前环境限制
+## iOS 归档与安装
 
-这次改造在 Linux 环境完成，已经补齐 iOS 工程和多平台源码结构，但当前机器没有 Android SDK，也不是 macOS，因此无法在本机完成：
+仓库已内置 iOS 发布脚本：
 
-- Android APK 的最终编译验证
-- iOS 模拟器 / 真机启动验证
+```bash
+./scripts/ios_release.sh --method debugging --team-id YOUR_TEAM_ID --allow-provisioning-updates
+```
 
-工程文件已经按可运行结构补齐，后续建议在具备 Android SDK 的机器上验证 Android，在 macOS + Xcode 上验证 iOS。
+常用脚本：
+
+- `./scripts/ios_archive.sh`：生成 `.xcarchive`
+- `./scripts/ios_export_ipa.sh`：从 `.xcarchive` 导出 `.ipa`
+- `./scripts/ios_install_device.sh`：把 `.app` 安装到真机
+- `./scripts/ios_release.sh`：一条命令执行归档 + 导出
+
+完整说明见：
+
+- `iOS_发布与真机安装指南.md`
+
+## 说明
+
+- iOS 通用设备构建与 archive 流程已验证通过
+- 可安装 IPA 仍依赖你的 Apple Developer 签名、描述文件和设备注册状态
+- 真机安装脚本基于 `xcrun devicectl`，需要 Xcode 16+ 与已连接的 iPhone

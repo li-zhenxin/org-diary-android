@@ -4,6 +4,7 @@
 /.idea
 .DS_Store
 /.xcode-cache
+/iosApp/Configuration/Config.local.xcconfig
 /build
 /app/build/
 /captures
