@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import OrgDiaryShared
 
 struct ComposeView: UIViewControllerRepresentable {
@@ -12,6 +13,15 @@ struct ComposeView: UIViewControllerRepresentable {
 struct ContentView: View {
     var body: some View {
         ComposeView()
-            .ignoresSafeArea(.keyboard)
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil,
+                        from: nil,
+                        for: nil
+                    )
+                }
+            )
     }
 }

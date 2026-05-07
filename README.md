@@ -54,6 +54,16 @@ OrgDiary 是一个基于 Kotlin Multiplatform + Compose Multiplatform 的 Org �
 
 ## 快速开始
 
+### iOS 下载包
+
+仓库内已提供一个 iOS 调试安装包，可直接从 GitHub 下载：
+
+```text
+release/OrgDiary-iOS-debugging.ipa
+```
+
+该包使用 Apple Development / debugging 签名，适合已注册到对应开发者团队的 iPhone。iOS 下载 `.ipa` 后不能像 Android APK 一样直接点开安装，推荐用 Xcode Devices and Simulators、Apple Configurator，或 `scripts/ios_install_device.sh` 安装。详细手机使用说明见 `手机使用指南.md`。
+
 ### Android 构建
 
 ```bash
@@ -144,7 +154,8 @@ cp iosApp/Configuration/Config.local.example.xcconfig \
 
 ## 相关文档
 
+- `手机使用指南.md`
+- `release/README.md`
 - `iOS_发布与真机安装指南.md`
 - `使用指南.md`
-- `手机使用指南.md`
 - `ANDROID_STUDIO_安装指南.md`

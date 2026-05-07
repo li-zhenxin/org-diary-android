@@ -5,6 +5,8 @@
 .DS_Store
 /.xcode-cache
 /iosApp/Configuration/Config.local.xcconfig
+/iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/
+/iosApp/iosApp.xcodeproj/xcuserdata/
 /build
 /app/build/
 /captures

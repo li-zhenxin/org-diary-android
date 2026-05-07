@@ -34,12 +34,33 @@ fun LocalDateTime.toOrgTimestampString(): String {
     return "${date.toOrgDateString()} ${hour.pad2()}:${minute.pad2()}"
 }
 
+fun LocalDateTime.toOrgPlanningTimestampString(): String {
+    return "${date.toOrgDateString()} ${hour.pad2()}:00"
+}
+
 fun parseInputDate(raw: String): LocalDate? {
     val trimmed = raw.trim()
     val match = Regex("""^(\d{4})-(\d{2})-(\d{2})$""").matchEntire(trimmed) ?: return null
     val (year, month, day) = match.destructured
     return runCatching {
         LocalDate(year.toInt(), month.toInt(), day.toInt())
+    }.getOrNull()
+}
+
+fun parseInputDateTime(raw: String): LocalDateTime? {
+    val trimmed = raw.trim()
+    parseInputDate(trimmed)?.let {
+        return LocalDateTime(it.year, it.monthNumber, it.dayOfMonth, 0, 0)
+    }
+
+    val match = Regex("""^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2})(?::(\d{2}))?$""")
+        .matchEntire(trimmed)
+        ?: return null
+    val (year, month, day, hour, minute) = match.destructured
+    return runCatching {
+        val parsedMinute = minute.ifBlank { "00" }.toInt()
+        if (parsedMinute !in 0..59) return null
+        LocalDateTime(year.toInt(), month.toInt(), day.toInt(), hour.toInt(), parsedMinute)
     }.getOrNull()
 }
 

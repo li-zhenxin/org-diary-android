@@ -25,7 +25,7 @@ class LocalDiaryStore(
 
         return runCatching {
             fileSystem.read(settingsPath) {
-                json.decodeFromString<RepoSettings>(readUtf8())
+                migrateSettings(json.decodeFromString<RepoSettings>(readUtf8()))
             }
         }.getOrDefault(RepoSettings())
     }
@@ -52,5 +52,17 @@ class LocalDiaryStore(
 
     private fun ensureBaseDirectory() {
         fileSystem.createDirectories(baseDirectory)
+    }
+
+    private fun migrateSettings(settings: RepoSettings): RepoSettings {
+        return if (settings.repoUrl.trim().trimEnd('/') == LegacyDefaultRepoUrl) {
+            settings.copy(repoUrl = "")
+        } else {
+            settings
+        }
+    }
+
+    private companion object {
+        const val LegacyDefaultRepoUrl = "https://gitee.com/tacmon/my-diary"
     }
 }

@@ -16,7 +16,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
             remoteService = GiteeContentService(createIosHttpClient())
         )
     }
-    OrgDiaryApp(controller)
+    OrgDiaryApp(controller = controller)
 }
 
 private fun createIosHttpClient(): HttpClient {

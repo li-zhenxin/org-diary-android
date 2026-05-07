@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
                     remoteService = GiteeContentService(createAndroidHttpClient())
                 )
             }
-            OrgDiaryApp(controller)
+            OrgDiaryApp(controller = controller)
         }
     }
 }

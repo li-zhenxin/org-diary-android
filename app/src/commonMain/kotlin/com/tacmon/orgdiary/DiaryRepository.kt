@@ -1,6 +1,6 @@
 package com.tacmon.orgdiary
 
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 class DiaryRepository(
     private val localStore: LocalDiaryStore,
@@ -19,6 +19,20 @@ class DiaryRepository(
 
     fun loadTodoItems(): List<TodoItem> = orgFileManager.getTodoItems(loadLocalContent())
 
+    suspend fun testConnection(settings: RepoSettings): String {
+        validateSettings(settings)
+        val remoteFile = remoteService.testConnection(settings)
+        val filePath = settings.filePath.trim().trim('/').ifBlank { "main.org" }
+
+        if (remoteFile == null) {
+            return "仓库连接成功，但未找到 $filePath；请检查文件路径，或插入第一条记录创建该文件"
+        }
+
+        val byteCount = remoteFile.content.encodeToByteArray().size
+        val lineCount = if (remoteFile.content.isBlank()) 0 else remoteFile.content.lineSequence().count()
+        return "连接成功：已读取 $filePath，$lineCount 行，$byteCount 字节"
+    }
+
     suspend fun sync(settings: RepoSettings): String {
         validateSettings(settings)
         val remoteFile = remoteService.downloadFile(settings)
@@ -31,8 +45,9 @@ class DiaryRepository(
         settings: RepoSettings,
         entryType: EntryType,
         content: String,
-        scheduledDate: LocalDate?,
-        deadlineDate: LocalDate?
+        todoPriority: TodoPriority,
+        scheduledDate: LocalDateTime?,
+        deadlineDate: LocalDateTime?
     ): String {
         validateSettings(settings)
         val remoteFile = remoteService.downloadFile(settings)
@@ -40,7 +55,13 @@ class DiaryRepository(
 
         val updatedContent = when (entryType) {
             EntryType.JOURNAL -> orgFileManager.addEntry(baseContent, content)
-            EntryType.TODO -> orgFileManager.addTodoEntry(baseContent, content, scheduledDate, deadlineDate)
+            EntryType.TODO -> orgFileManager.addTodoEntry(
+                orgContent = baseContent,
+                content = content,
+                priority = todoPriority,
+                scheduledDate = scheduledDate,
+                deadlineDate = deadlineDate
+            )
         }
 
         remoteService.upsertFile(
@@ -53,8 +74,51 @@ class DiaryRepository(
         return updatedContent
     }
 
+    suspend fun deleteDiaryGroup(settings: RepoSettings, deleteKey: String): String {
+        return deleteEntry(
+            settings = settings,
+            notFoundMessage = "未找到要删除的日记，请先同步后重试",
+            commitMessage = "删除日记条目"
+        ) { content ->
+            orgFileManager.deleteDiaryGroup(content, deleteKey)
+        }
+    }
+
+    suspend fun deleteTodoItem(settings: RepoSettings, deleteKey: String): String {
+        return deleteEntry(
+            settings = settings,
+            notFoundMessage = "未找到要删除的 TODO，请先同步后重试",
+            commitMessage = "删除 TODO 条目"
+        ) { content ->
+            orgFileManager.deleteTodoItem(content, deleteKey)
+        }
+    }
+
     fun close() {
         remoteService.close()
+    }
+
+    private suspend fun deleteEntry(
+        settings: RepoSettings,
+        notFoundMessage: String,
+        commitMessage: String,
+        transform: (String) -> String
+    ): String {
+        validateSettings(settings)
+        val remoteFile = remoteService.downloadFile(settings)
+        val baseContent = remoteFile?.content ?: localStore.readDiaryContent()
+        val updatedContent = transform(baseContent)
+
+        require(updatedContent != baseContent) { notFoundMessage }
+
+        remoteService.upsertFile(
+            settings = settings,
+            content = updatedContent,
+            currentSha = remoteFile?.sha,
+            message = commitMessage
+        )
+        localStore.saveDiaryContent(updatedContent)
+        return updatedContent
     }
 
     private fun validateSettings(settings: RepoSettings) {
